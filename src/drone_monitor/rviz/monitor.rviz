@@ -1,0 +1,28 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Enabled: true
+      Name: Grid
+      Plane Cell Count: 12
+    - Class: rviz_default_plugins/MarkerArray
+      Enabled: true
+      Name: Drone telemetry
+      Topic:
+        Value: /drone_monitor/markers
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
+  Global Options:
+    Fixed Frame: drone_view
+    Background Color: 28; 32; 40
+    Frame Rate: 30
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 5
+      Pitch: 0.55
+      Yaw: 0.75
+      Focal Point: {X: 0, Y: 0, Z: 0.5}

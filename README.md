@@ -1,6 +1,6 @@
 # X650 Pixhawk 6X ROS 2 워크스페이스
 
-Jetson의 ROS 2 Humble에서 MAVROS로 Pixhawk 6X의 ArduPilot 텔레메트리를 읽고 RViz2에 표시한다. 현재 패키지인 `drone_monitor`는 연결 상태, 비행 모드, 무장 상태, IMU 자세와 배터리 전압을 표시한다.
+Jetson의 ROS 2 Humble에서 MAVROS로 Pixhawk 6X의 ArduPilot 텔레메트리를 읽고, RViz2에서 Holybro X650 프레임 모델을 확인한다. `drone_description`은 기체 모델을, `drone_bringup`은 실행 진입점을, `drone_control`은 듀얼센스 속도 목표와 실기 상태 표시를 담는다.
 
 | 문서 | 담는 것 |
 | --- | --- |

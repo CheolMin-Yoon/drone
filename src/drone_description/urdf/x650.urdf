@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<robot name="holybro_x650">
+  <link name="base_link">
+    <visual name="x650_frame">
+      <geometry>
+        <mesh filename="package://drone_description/meshes/x650_frame_preview.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="carbon_fiber">
+        <color rgba="0.28 0.31 0.34 1"/>
+      </material>
+    </visual>
+  </link>
+</robot>

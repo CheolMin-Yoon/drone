@@ -8,8 +8,8 @@ from launch_ros.actions import Node
 
 
 def generate_launch_description() -> LaunchDescription:
-    description_share = Path(get_package_share_directory('drone_description'))
-    state_publisher = Path(__file__).with_name('state_publisher.launch.py')
+    description_share = Path(get_package_share_directory('x650_description'))
+    state_publisher = Path(__file__).with_name('x650_state_publisher.launch.py')
 
     return LaunchDescription([
         IncludeLaunchDescription(PythonLaunchDescriptionSource(str(state_publisher))),

@@ -3,7 +3,7 @@
   <link name="base_link">
     <visual name="x650_frame">
       <geometry>
-        <mesh filename="package://drone_description/meshes/x650_frame_preview.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://x650_description/meshes/x650_frame_preview.stl" scale="0.001 0.001 0.001"/>
       </geometry>
       <material name="carbon_fiber">
         <color rgba="0.28 0.31 0.34 1"/>

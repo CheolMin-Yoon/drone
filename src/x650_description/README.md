@@ -1,4 +1,4 @@
-# drone_description
+# x650_description
 
 `urdf/x650.urdf`는 X650 프레임 외형을 보여 주는 RViz2용 모델이다. Holybro가 제공하는 모델의 형식은 STEP이며 이 패키지의 URDF는 ROS 2용으로 작성했다. [Holybro X650 다운로드](https://docs.holybro.com/drone-development-kit/x650-development-kit/download)
 

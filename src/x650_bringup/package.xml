@@ -1,14 +1,12 @@
 <?xml version="1.0"?>
 <package format="3">
-  <name>drone_bringup</name>
+  <name>x650_bringup</name>
   <version>0.1.0</version>
   <description>Hardware and preview launch files for the X650 workspace.</description>
   <maintainer email="194582890+CheolMin-Yoon@users.noreply.github.com">CheolMin-Yoon</maintainer>
   <license>MIT</license>
   <buildtool_depend>ament_cmake</buildtool_depend>
   <exec_depend>ament_index_python</exec_depend>
-  <exec_depend>drone_control</exec_depend>
-  <exec_depend>drone_description</exec_depend>
   <exec_depend>joy</exec_depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
@@ -16,6 +14,8 @@
   <exec_depend>robot_state_publisher</exec_depend>
   <exec_depend>rviz2</exec_depend>
   <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>x650_description</exec_depend>
+  <exec_depend>x650_teleop</exec_depend>
   <export>
     <build_type>ament_cmake</build_type>
   </export>

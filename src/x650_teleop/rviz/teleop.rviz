@@ -24,7 +24,7 @@ Visualization Manager:
       Enabled: true
       Name: Pilot input, velocity and motor output
       Topic:
-        Value: /drone/flight_view
+        Value: /flight_view
   Global Options:
     Fixed Frame: map
     Background Color: 48; 48; 48

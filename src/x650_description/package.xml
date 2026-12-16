@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <package format="3">
-  <name>drone_description</name>
+  <name>x650_description</name>
   <version>0.1.0</version>
   <description>Holybro X650 description assets for ROS 2.</description>
   <maintainer email="194582890+CheolMin-Yoon@users.noreply.github.com">CheolMin-Yoon</maintainer>

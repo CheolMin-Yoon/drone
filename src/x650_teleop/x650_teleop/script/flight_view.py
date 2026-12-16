@@ -8,18 +8,18 @@ from mavros_msgs.srv import MessageInterval
 from nav_msgs.msg import Odometry
 import rclpy
 from rclpy.node import Node
-from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
+from rclpy.qos import DurabilityPolicy, qos_profile_sensor_data, QoSProfile
 from sensor_msgs.msg import Imu
 from tf2_ros import TransformBroadcaster
 from visualization_msgs.msg import Marker, MarkerArray
 
 
 class FlightView(Node):
-    # X650 Quad X hubs in base_link (forward, left), ordered by Motor 1–4.
+    # X650 Quad X 모터 허브 위치, base_link (전방, 왼쪽), Motor 1~4 순
     MOTOR_HUBS = ((0.230, -0.230), (-0.230, 0.230), (0.230, 0.230), (-0.230, -0.230))
 
     MESSAGE_RATES = (
-        (30, 10.0),  # ATTITUDE, also usable without odometry
+        (30, 10.0),  # ATTITUDE, odometry 없을 때 자세 표시용
         (32, 10.0),  # LOCAL_POSITION_NED
         (36, 5.0),   # SERVO_OUTPUT_RAW
     )
@@ -29,25 +29,31 @@ class FlightView(Node):
         self.samples = {}
         self.streams = None
         self.stream_request = None
-        self.stream_client = self.create_client(MessageInterval, '/set_message_interval')
-        self.markers = self.create_publisher(MarkerArray, '/drone/flight_view', 1)
+        self.stream_client = self.create_client(MessageInterval, 'mavros/set_message_interval')
+        self.markers = self.create_publisher(MarkerArray, 'flight_view', 1)
         self.tf = TransformBroadcaster(self)
         self.create_subscription(
-            State, '/state', self.on_state,
+            State, 'mavros/state', self.on_state,
             QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL),
         )
         for message_type, topic in (
-            (Odometry, '/local_position/odom'),
-            (Imu, '/imu/data'),
-            (TwistStamped, '/drone/velocity_request'),
-            (ManualControl, '/drone/pilot_request'),
-            (RCOut, '/rc/out'),
+            (Odometry, 'mavros/local_position/odom'),
+            (Imu, 'mavros/imu/data'),
+            (TwistStamped, 'cmd_vel'),
+            (ManualControl, 'pilot_request'),
+            (RCOut, 'mavros/rc/out'),
         ):
             self.create_subscription(
                 message_type, topic, lambda message, key=topic: self.record(key, message),
                 qos_profile_sensor_data,
             )
         self.create_timer(0.1, self.update)
+
+    def on_state(self, message):
+        previous = self.fresh('mavros/state', 2.5)
+        if message.connected and (previous is None or not previous.connected):
+            self.streams = iter(self.MESSAGE_RATES)
+        self.record('mavros/state', message)
 
     def record(self, key, message):
         self.samples[key] = (monotonic(), message)
@@ -56,11 +62,32 @@ class FlightView(Node):
         time, message = self.samples.get(key, (float('-inf'), None))
         return message if monotonic() - time < timeout else None
 
-    def on_state(self, message):
-        previous = self.fresh('/state', 2.5)
-        if message.connected and (previous is None or not previous.connected):
-            self.streams = iter(self.MESSAGE_RATES)
-        self.record('/state', message)
+    def update(self):
+        stamp = self.get_clock().now().to_msg()
+        state = self.fresh('mavros/state', 2.5)
+        connected = state is not None and state.connected
+        odom = self.fresh('mavros/local_position/odom') if connected else None
+        imu = self.fresh('mavros/imu/data') if connected else None
+        if odom is not None and odom.child_frame_id != 'base_link':
+            odom = None
+        if connected:
+            self.request_streams()
+        self.update_transform(stamp, odom, imu)
+        request = self.fresh('cmd_vel')
+        pilot = self.fresh('pilot_request')
+        outputs = self.fresh('mavros/rc/out') if connected else None
+
+        target = request.twist.linear if request else None
+        measured = odom.twist.twist.linear if odom else None
+        pilot_vector = (
+            Vector3(x=pilot.x / 2000, y=-pilot.y / 2000, z=pilot.z / 2000) if pilot else None
+        )
+        self.markers.publish(MarkerArray(markers=[
+            self.arrow(stamp, 'velocity_request', target, 0.12, (1.0, 0.55, 0.12)),
+            self.arrow(stamp, 'velocity_measured', measured, 0.06, (0.2, 0.8, 0.35)),
+            self.arrow(stamp, 'pilot_request', pilot_vector, 0.12, (0.6, 0.35, 1.0)),
+            *self.motor_bars(stamp, outputs),
+        ]))
 
     def request_streams(self):
         if self.stream_request is not None:
@@ -107,18 +134,25 @@ class FlightView(Node):
         marker.scale.z = 0.09
         marker.color.r, marker.color.g, marker.color.b = color
         marker.color.a = 1.0
-        if velocity is None or not all(math.isfinite(v) for v in (velocity.x, velocity.y, velocity.z)):
+        if velocity is None or not all(
+            math.isfinite(v) for v in (velocity.x, velocity.y, velocity.z)
+        ):
             marker.action = Marker.DELETE
         elif math.hypot(velocity.x, velocity.y, velocity.z) < 0.01:
             marker.action = Marker.DELETE
         else:
-            marker.points = [Point(z=height), Point(x=velocity.x, y=velocity.y, z=height + velocity.z)]
+            marker.points = [
+                Point(z=height),
+                Point(x=velocity.x, y=velocity.y, z=height + velocity.z),
+            ]
         return marker
 
     def motor_bars(self, stamp, outputs):
         markers = []
         for index, (x, y) in enumerate(self.MOTOR_HUBS):
-            marker = Marker(ns='motor_output', id=index + 1, type=Marker.CYLINDER, frame_locked=True)
+            marker = Marker(
+                ns='motor_output', id=index + 1, type=Marker.CYLINDER, frame_locked=True,
+            )
             marker.header.frame_id = 'base_link'
             marker.header.stamp = stamp
             marker.pose.orientation.w = 1.0
@@ -136,31 +170,6 @@ class FlightView(Node):
                 marker.color.a = 0.90
             markers.append(marker)
         return markers
-
-    def update(self):
-        stamp = self.get_clock().now().to_msg()
-        state = self.fresh('/state', 2.5)
-        connected = state is not None and state.connected
-        odom = self.fresh('/local_position/odom') if connected else None
-        imu = self.fresh('/imu/data') if connected else None
-        if odom is not None and odom.child_frame_id != 'base_link':
-            odom = None
-        if connected:
-            self.request_streams()
-        self.update_transform(stamp, odom, imu)
-        request = self.fresh('/drone/velocity_request')
-        pilot = self.fresh('/drone/pilot_request')
-        outputs = self.fresh('/rc/out') if connected else None
-
-        target = request.twist.linear if request else None
-        measured = odom.twist.twist.linear if odom else None
-        pilot_vector = Vector3(x=pilot.x / 2000, y=-pilot.y / 2000, z=pilot.z / 2000) if pilot else None
-        self.markers.publish(MarkerArray(markers=[
-            self.arrow(stamp, 'velocity_request', target, 0.12, (1.0, 0.55, 0.12)),
-            self.arrow(stamp, 'velocity_measured', measured, 0.06, (0.2, 0.8, 0.35)),
-            self.arrow(stamp, 'pilot_request', pilot_vector, 0.12, (0.6, 0.35, 1.0)),
-            *self.motor_bars(stamp, outputs),
-        ]))
 
 
 def main():

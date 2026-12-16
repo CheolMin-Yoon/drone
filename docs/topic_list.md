@@ -1,6 +1,6 @@
 # MAVROS 토픽 목록
 
-Jetson의 ROS 2 Humble에서 실행 중인 ArduPilot용 MAVROS의 발행 토픽 89개다. 현재 MAVROS는 루트 네임스페이스를 사용한다.
+2026-11-27 Jetson의 ROS 2 Humble에서 ArduPilot용 MAVROS를 루트 네임스페이스로 실행해 확인한 발행 토픽 89개다. 지금의 [실기 launch](../src/x650_bringup/launch/robot.launch.py)는 MAVROS를 `mavros` 네임스페이스로 실행하므로, 실제 이름은 아래 이름 앞에 `/mavros`가 붙는다.
 
 ROS 그래프에서 발행자가 발견된 목록이다. 실제 메시지 수신은 Pixhawk가 보내는 MAVLink 메시지와 스트림 설정, 장착된 센서에 따라 달라진다. 현장 확인에서 모니터 입력 세 가지를 구독해 `/state` 메시지를 받았으며, 같은 조회 구간에 `/imu/data`와 `/battery` 메시지는 들어오지 않았다.
 
@@ -128,7 +128,7 @@ ROS 그래프에서 발행자가 발견된 목록이다. 실제 메시지 수신
 ## Jetson에서 확인
 
 ```bash
-ros2 topic info /state --no-daemon --verbose
-ros2 topic echo /state --once
-ros2 topic hz /imu/data
+ros2 topic info /mavros/state --no-daemon --verbose
+ros2 topic echo /mavros/state --once
+ros2 topic hz /mavros/imu/data
 ```

@@ -6,7 +6,7 @@ from launch_ros.actions import Node
 
 
 def generate_launch_description() -> LaunchDescription:
-    description_share = Path(get_package_share_directory('drone_description'))
+    description_share = Path(get_package_share_directory('x650_description'))
     robot_description = (description_share / 'urdf' / 'x650.urdf').read_text(encoding='utf-8')
 
     return LaunchDescription([

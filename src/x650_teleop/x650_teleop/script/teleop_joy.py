@@ -8,12 +8,12 @@ from nav_msgs.msg import Odometry
 from rcl_interfaces.msg import ParameterDescriptor
 import rclpy
 from rclpy.node import Node
-from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
+from rclpy.qos import DurabilityPolicy, qos_profile_sensor_data, QoSProfile
 from sensor_msgs.msg import Joy
 from std_msgs.msg import String
 
 
-class JoyVelocity(Node):
+class TeleopJoy(Node):
     JOY_TIMEOUT = 0.3
     STATE_TIMEOUT = 2.5
     ODOM_TIMEOUT = 0.5
@@ -22,10 +22,10 @@ class JoyVelocity(Node):
     UP, DOWN, LEFT, RIGHT = range(11, 15)
     GAINS = (0.25, 0.5, 0.75, 1.0)
     DEFAULT_GAIN = 1
-    RELEASE_AXIS = 32767  # INT16_MAX releases the override on ArduCopter
+    RELEASE_AXIS = 32767  # INT16_MAX → ArduCopter override 해제
 
     def __init__(self):
-        super().__init__('joy_velocity')
+        super().__init__('teleop_joy')
         self.send_velocity = self.declare_parameter(
             'send_velocity', False, ParameterDescriptor(read_only=True)).value
         self.send_manual = self.declare_parameter(
@@ -43,17 +43,19 @@ class JoyVelocity(Node):
         self.state_time = float('-inf')
         self.odom_time = float('-inf')
         self.state = State()
-        self.preview = self.create_publisher(TwistStamped, '/drone/velocity_request', 1)
-        self.pilot_preview = self.create_publisher(ManualControl, '/drone/pilot_request', 1)
-        self.status = self.create_publisher(String, '/drone/velocity_status', 1)
-        self.setpoints = self.create_publisher(PositionTarget, '/setpoint_raw/local', 1)
-        self.manual = self.create_publisher(ManualControl, '/manual_control/send', 1)
-        self.create_subscription(Joy, '/joy', self.on_joy, qos_profile_sensor_data)
+        self.preview = self.create_publisher(TwistStamped, 'cmd_vel', 1)
+        self.pilot_preview = self.create_publisher(ManualControl, 'pilot_request', 1)
+        self.status = self.create_publisher(String, 'velocity_status', 1)
+        self.setpoints = self.create_publisher(PositionTarget, 'mavros/setpoint_raw/local', 1)
+        self.manual = self.create_publisher(ManualControl, 'mavros/manual_control/send', 1)
+        self.create_subscription(Joy, 'joy', self.on_joy, qos_profile_sensor_data)
         self.create_subscription(
-            State, '/state', self.on_state,
+            State, 'mavros/state', self.on_state,
             QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL),
         )
-        self.create_subscription(Odometry, '/local_position/odom', self.on_odom, qos_profile_sensor_data)
+        self.create_subscription(
+            Odometry, 'mavros/local_position/odom', self.on_odom, qos_profile_sensor_data,
+        )
         self.create_timer(0.05, self.update)
 
     def on_joy(self, message):
@@ -99,54 +101,6 @@ class JoyVelocity(Node):
         else:
             self.odom_time = float('-inf')
 
-    def publish_setpoint(self, request, stop=False):
-        target = PositionTarget()
-        target.header = request.header
-        target.coordinate_frame = PositionTarget.FRAME_BODY_NED
-        target.type_mask = (
-            PositionTarget.IGNORE_PX | PositionTarget.IGNORE_PY | PositionTarget.IGNORE_PZ
-            | PositionTarget.IGNORE_AFX | PositionTarget.IGNORE_AFY | PositionTarget.IGNORE_AFZ
-            | PositionTarget.IGNORE_YAW
-        )
-        if not stop:
-            target.velocity = request.twist.linear
-            target.yaw_rate = request.twist.angular.z
-        self.setpoints.publish(target)
-
-    def control_status(self, now, joy_fresh):
-        if not (self.send_velocity or self.send_manual):
-            return 'Preview'
-        mode = 'STABILIZE' if self.send_manual else 'GUIDED'
-        if (now - self.state_time >= self.STATE_TIMEOUT or not self.state.connected
-                or not self.state.armed or self.state.mode != mode):
-            self.released = False
-            return f'Waiting for armed {mode}'
-        if self.send_velocity and now - self.odom_time >= self.ODOM_TIMEOUT:
-            self.released = False
-            return 'Waiting for local position'
-        if not joy_fresh or self.CIRCLE in self.buttons:
-            self.released = False
-            return 'Controller timeout' if not joy_fresh else 'Control cancelled'
-        if self.DEADMAN not in self.buttons:
-            self.released = True
-            return 'Hold L1'
-        if not self.released:
-            return 'Release L1'
-        if self.send_manual and not self.sending and any(abs(axis) > 0.05 for axis in self.sticks):
-            self.released = False
-            return 'Center sticks, then retry L1'
-        return 'Sending pilot input' if self.send_manual else 'Sending velocity'
-
-    def pilot_request(self, move_gain, yaw_gain):
-        left_x, left_y, right_x, right_y = self.sticks
-        # MANUAL_CONTROL uses forward, right and clockwise as positive.
-        return ManualControl(
-            x=float(round(1000 * right_y * move_gain)),
-            y=float(round(-1000 * right_x * move_gain)),
-            z=float(round(1000 * max(0.0, left_y))),
-            r=float(round(-1000 * left_x * yaw_gain)),
-        )
-
     def update(self):
         now = monotonic()
         joy_fresh = now - self.joy_time < self.JOY_TIMEOUT
@@ -189,10 +143,58 @@ class JoyVelocity(Node):
             data=f'{status} | move {move_gain:.0%} | yaw gain {yaw_gain:.0%}'
         ))
 
+    def control_status(self, now, joy_fresh):
+        if not (self.send_velocity or self.send_manual):
+            return 'Preview'
+        mode = 'STABILIZE' if self.send_manual else 'GUIDED'
+        if (now - self.state_time >= self.STATE_TIMEOUT or not self.state.connected
+                or not self.state.armed or self.state.mode != mode):
+            self.released = False
+            return f'Waiting for armed {mode}'
+        if self.send_velocity and now - self.odom_time >= self.ODOM_TIMEOUT:
+            self.released = False
+            return 'Waiting for local position'
+        if not joy_fresh or self.CIRCLE in self.buttons:
+            self.released = False
+            return 'Controller timeout' if not joy_fresh else 'Control cancelled'
+        if self.DEADMAN not in self.buttons:
+            self.released = True
+            return 'Hold L1'
+        if not self.released:
+            return 'Release L1'
+        if self.send_manual and not self.sending and any(abs(axis) > 0.05 for axis in self.sticks):
+            self.released = False
+            return 'Center sticks, then retry L1'
+        return 'Sending pilot input' if self.send_manual else 'Sending velocity'
+
+    def pilot_request(self, move_gain, yaw_gain):
+        left_x, left_y, right_x, right_y = self.sticks
+        # MANUAL_CONTROL 양의 방향은 전방, 오른쪽, 시계 방향
+        return ManualControl(
+            x=float(round(1000 * right_y * move_gain)),
+            y=float(round(-1000 * right_x * move_gain)),
+            z=float(round(1000 * max(0.0, left_y))),
+            r=float(round(-1000 * left_x * yaw_gain)),
+        )
+
+    def publish_setpoint(self, request, stop=False):
+        target = PositionTarget()
+        target.header = request.header
+        target.coordinate_frame = PositionTarget.FRAME_BODY_NED
+        target.type_mask = (
+            PositionTarget.IGNORE_PX | PositionTarget.IGNORE_PY | PositionTarget.IGNORE_PZ
+            | PositionTarget.IGNORE_AFX | PositionTarget.IGNORE_AFY | PositionTarget.IGNORE_AFZ
+            | PositionTarget.IGNORE_YAW
+        )
+        if not stop:
+            target.velocity = request.twist.linear
+            target.yaw_rate = request.twist.angular.z
+        self.setpoints.publish(target)
+
 
 def main():
     rclpy.init()
-    node = JoyVelocity()
+    node = TeleopJoy()
     try:
         rclpy.spin(node)
     except (KeyboardInterrupt, rclpy.executors.ExternalShutdownException):

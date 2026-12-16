@@ -20,7 +20,7 @@ ros2 pkg prefix rviz2
 
 ```bash
 cd ~/drone
-colcon build --symlink-install --packages-up-to drone_bringup
+colcon build --symlink-install --packages-up-to x650_bringup
 source install/setup.bash
 ```
 
@@ -43,20 +43,20 @@ ping -c 3 192.168.144.14
 
 ## MAVROS 확인 및 실행
 
-실기 launch는 기체 모델을 발행하고 MAVROS의 ArduPilot launch를 실행한다. 직접 실행할 경우 지오이드 환경을 설정한 터미널을 사용한다. MAVROS가 이미 실행 중이면 `start_mavros:=false`를 붙여 모델 발행만 시작한다.
+실기 launch는 기체 모델을 발행하고 MAVROS의 ArduPilot launch를 `mavros` 네임스페이스로 실행한다. 직접 실행할 경우 지오이드 환경을 설정한 터미널을 사용한다. MAVROS가 이미 실행 중이면 `use_mavros:=false`를 붙여 모델 발행만 시작한다. 이때 외부 MAVROS도 `namespace:=mavros`로 실행해야 노드가 토픽을 찾는다.
 
 ```bash
-ros2 launch drone_bringup robot.launch.py \
+ros2 launch x650_bringup robot.launch.py \
   fcu_url:=udp://192.168.144.15:14555@192.168.144.14:14550
 ```
 
-다른 터미널에서 ROS 환경을 불러오고 상태를 확인한다. 현재 구성의 상태 토픽은 `/state`다. `connected: true`는 MAVROS가 FCU 하트비트를 수신했음을 나타낸다. 센서 데이터는 토픽별로 확인한다.
+다른 터미널에서 ROS 환경을 불러오고 상태를 확인한다. MAVROS 토픽은 `/mavros` 아래에 있고 상태 토픽은 `/mavros/state`다. `connected: true`는 MAVROS가 FCU 하트비트를 수신했음을 나타낸다. 센서 데이터는 토픽별로 확인한다.
 
 ```bash
 source /opt/ros/humble/setup.bash
-ros2 topic info /state --no-daemon --verbose
-ros2 topic echo /state --once
-ros2 topic hz /imu/data
+ros2 topic info /mavros/state --no-daemon --verbose
+ros2 topic echo /mavros/state --once
+ros2 topic hz /mavros/imu/data
 ```
 
 ## X650 모델을 RViz2에서 표시
@@ -65,10 +65,10 @@ ros2 topic hz /imu/data
 cd ~/drone
 source /opt/ros/humble/setup.bash
 source install/setup.bash
-ros2 launch drone_bringup display.launch.py
+ros2 launch x650_bringup display.launch.py
 ```
 
-[표시 launch](../src/drone_bringup/launch/display.launch.py)는 `robot_state_publisher`와 RViz2를 실행한다. 표시 모델은 Holybro CAD 기반 X650 프레임이다. RViz2의 고정 프레임은 `base_link`다.
+[표시 launch](../src/x650_bringup/launch/display.launch.py)는 `robot_state_publisher`와 RViz2를 실행한다. 표시 모델은 Holybro CAD 기반 X650 프레임이다. RViz2의 고정 프레임은 `base_link`다.
 
 ## 듀얼센스 입력과 실기 텔레메트리 보기
 
@@ -76,7 +76,7 @@ ros2 launch drone_bringup display.launch.py
 
 ```bash
 ros2 run joy joy_enumerate_devices
-ros2 launch drone_bringup teleop.launch.py
+ros2 launch x650_bringup teleop.launch.py
 ```
 
 기본 실행은 미리보기다. RViz2에서 주황색 화살표는 기체 기준 속도 목표, 녹색 화살표는 Pixhawk가 추정한 이동 속도를 나타낸다. 기체 위치 추정이 들어오면 모델이 그 위치를 따라간다. 자세만 들어오는 경우 모델을 고정 원점에서 회전시킨다. 격자는 X650의 착륙 스키드 높이에 맞춘다.
@@ -86,8 +86,8 @@ ros2 launch drone_bringup teleop.launch.py
 모터 출력 및 조종기 상태는 ROS 토픽으로 조회한다.
 
 ```bash
-ros2 topic echo /rc/out
-ros2 topic echo /drone/velocity_status
+ros2 topic echo /mavros/rc/out
+ros2 topic echo /velocity_status
 ```
 
 | 듀얼센스 입력 | 속도 목표 (`GUIDED`) | 수동 입력 (`STABILIZE`) |
@@ -109,4 +109,4 @@ ros2 topic echo /drone/velocity_status
 
 수동 입력에는 Pixhawk의 `MAV_GCS_SYSID`와 일치하는 MAVROS 송신 ID가 필요하다. 이 기체에서 읽은 값은 255이며, 수동 실행의 기본값으로 사용한다. 별도 설정의 기체는 `mavros_system_id:=<ID>`로 지정할 수 있다. 외부 MAVROS를 재사용할 때는 해당 MAVROS에 송신 ID를 설정한다. [ArduPilot RC 입력](https://ardupilot.org/dev/docs/mavlink-rcinput.html)
 
-여러 게임패드가 있으면 검색 결과에 표시된 장치 번호를 `device_id:=0` 대신 전달한다. MAVROS를 별도로 실행 중이면 `start_mavros:=false`를 사용한다. RViz 없이 ROS 토픽만 확인할 때는 `rviz:=false`를 사용한다.
+여러 게임패드가 있으면 검색 결과에 표시된 장치 번호를 `device_id:=0` 대신 전달한다. MAVROS를 별도로 실행 중이면 `use_mavros:=false`를 사용한다. 조이스틱 드라이버 `joy` 노드를 따로 실행 중이면 `use_joy:=false`를 사용한다. RViz 없이 ROS 토픽만 확인할 때는 `rviz:=false`를 사용한다.

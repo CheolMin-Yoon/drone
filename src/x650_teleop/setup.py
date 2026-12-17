@@ -10,7 +10,7 @@ setup(
     data_files=[
         ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
-        ('share/' + package_name + '/rviz', ['rviz/teleop.rviz']),
+        ('share/' + package_name + '/rviz', ['rviz/teleop.rviz', 'rviz/dualsense_guide.png']),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -22,6 +22,7 @@ setup(
         'console_scripts': [
             'teleop_joy = x650_teleop.script.teleop_joy:main',
             'flight_view = x650_teleop.script.flight_view:main',
+            'dualsense_guide = x650_teleop.script.dualsense_guide:main',
         ],
     },
 )

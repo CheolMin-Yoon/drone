@@ -5,9 +5,11 @@
   <description>DualSense velocity input and live X650 telemetry for RViz2.</description>
   <maintainer email="194582890+CheolMin-Yoon@users.noreply.github.com">CheolMin-Yoon</maintainer>
   <license>MIT</license>
+  <license>CC-BY-SA-4.0</license>
   <exec_depend>geometry_msgs</exec_depend>
   <exec_depend>mavros_msgs</exec_depend>
   <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>python3-pil</exec_depend>
   <exec_depend>rcl_interfaces</exec_depend>
   <exec_depend>rclpy</exec_depend>
   <exec_depend>sensor_msgs</exec_depend>

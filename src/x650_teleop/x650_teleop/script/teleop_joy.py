@@ -37,7 +37,7 @@ class TeleopJoy(Node):
         self.move_gain = self.DEFAULT_GAIN
         self.yaw_gain = self.DEFAULT_GAIN
         self.precision = False
-        self.released = False
+        self.ready = False
         self.sending = False
         self.joy_time = float('-inf')
         self.state_time = float('-inf')
@@ -46,8 +46,10 @@ class TeleopJoy(Node):
         self.preview = self.create_publisher(TwistStamped, 'cmd_vel', 1)
         self.pilot_preview = self.create_publisher(ManualControl, 'pilot_request', 1)
         self.status = self.create_publisher(String, 'velocity_status', 1)
-        self.setpoints = self.create_publisher(PositionTarget, 'mavros/setpoint_raw/local', 1)
-        self.manual = self.create_publisher(ManualControl, 'mavros/manual_control/send', 1)
+        if self.send_velocity:
+            self.setpoints = self.create_publisher(PositionTarget, 'mavros/setpoint_raw/local', 1)
+        if self.send_manual:
+            self.manual = self.create_publisher(ManualControl, 'mavros/manual_control/send', 1)
         self.create_subscription(Joy, 'joy', self.on_joy, qos_profile_sensor_data)
         self.create_subscription(
             State, 'mavros/state', self.on_state,
@@ -62,12 +64,12 @@ class TeleopJoy(Node):
         if (len(message.axes) < 4 or len(message.buttons) <= self.DEADMAN
                 or not all(math.isfinite(axis) for axis in message.axes[:4])):
             self.joy_time = float('-inf')
-            self.released = False
+            self.ready = False
             return
         now = monotonic()
         buttons = {index for index, value in enumerate(message.buttons) if value == 1}
         if now - self.joy_time >= self.JOY_TIMEOUT:
-            self.released = False
+            self.ready = False
         else:
             self.update_gains(buttons - self.buttons)
         self.buttons = buttons
@@ -149,23 +151,25 @@ class TeleopJoy(Node):
         mode = 'STABILIZE' if self.send_manual else 'GUIDED'
         if (now - self.state_time >= self.STATE_TIMEOUT or not self.state.connected
                 or not self.state.armed or self.state.mode != mode):
-            self.released = False
+            self.ready = False
             return f'Waiting for armed {mode}'
         if self.send_velocity and now - self.odom_time >= self.ODOM_TIMEOUT:
-            self.released = False
+            self.ready = False
             return 'Waiting for local position'
         if not joy_fresh or self.CIRCLE in self.buttons:
-            self.released = False
+            self.ready = False
             return 'Controller timeout' if not joy_fresh else 'Control cancelled'
+        if self.send_manual:
+            if not self.ready and any(abs(axis) > 0.05 for axis in self.sticks):
+                return 'Center sticks'
+            self.ready = True
+            return 'Sending pilot input'
         if self.DEADMAN not in self.buttons:
-            self.released = True
+            self.ready = True
             return 'Hold L1'
-        if not self.released:
+        if not self.ready:
             return 'Release L1'
-        if self.send_manual and not self.sending and any(abs(axis) > 0.05 for axis in self.sticks):
-            self.released = False
-            return 'Center sticks, then retry L1'
-        return 'Sending pilot input' if self.send_manual else 'Sending velocity'
+        return 'Sending velocity'
 
     def pilot_request(self, move_gain, yaw_gain):
         left_x, left_y, right_x, right_y = self.sticks

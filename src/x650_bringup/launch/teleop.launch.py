@@ -12,6 +12,7 @@ from launch_ros.parameter_descriptions import ParameterValue
 
 def generate_launch_description() -> LaunchDescription:
     robot_launch = Path(__file__).with_name('robot.launch.py')
+    bringup_share = Path(get_package_share_directory('x650_bringup'))
     teleop_share = Path(get_package_share_directory('x650_teleop'))
     return LaunchDescription([
         DeclareLaunchArgument(
@@ -22,7 +23,7 @@ def generate_launch_description() -> LaunchDescription:
         DeclareLaunchArgument(
             'send_manual',
             default_value='false',
-            description='Enable STABILIZE pilot input',
+            description='Send sticks to an armed STABILIZE vehicle',
         ),
         DeclareLaunchArgument(
             'mavros_system_id',
@@ -48,9 +49,10 @@ def generate_launch_description() -> LaunchDescription:
         Node(
             package='joy',
             executable='game_controller_node',
-            parameters=[{
-                'device_id': ParameterValue(LaunchConfiguration('device_id'), value_type=int),
-            }],
+            parameters=[
+                str(bringup_share / 'param' / 'joy.yaml'),
+                {'device_id': ParameterValue(LaunchConfiguration('device_id'), value_type=int)},
+            ],
             condition=IfCondition(LaunchConfiguration('use_joy')),
         ),
         Node(
@@ -69,6 +71,12 @@ def generate_launch_description() -> LaunchDescription:
             output='screen',
         ),
         Node(package='x650_teleop', executable='flight_view', output='screen'),
+        Node(
+            package='x650_teleop',
+            executable='dualsense_guide',
+            parameters=[{'image_path': str(teleop_share / 'rviz' / 'dualsense_guide.png')}],
+            condition=IfCondition(LaunchConfiguration('rviz')),
+        ),
         Node(
             package='rviz2',
             executable='rviz2',

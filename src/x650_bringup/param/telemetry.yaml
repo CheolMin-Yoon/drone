@@ -10,3 +10,5 @@ state_interface_node:
     update_hz: 10.0
     state_timeout_sec: 2.5
     pose_timeout_sec: 1.0
+    cmd_timeout_sec: 0.5
+    velocity_scale: 1.0

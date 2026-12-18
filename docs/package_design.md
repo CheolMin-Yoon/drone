@@ -25,7 +25,8 @@
 2. **기체 상태를 구독한다.** `state_callback()`은 `mavros/state`의 마지막 메시지와 수신 시각을 저장한다. 상태 구독에는 `TRANSIENT_LOCAL`과 깊이 1을 사용한다.
 3. **odom과 IMU를 구독한다.** `odom_callback()`과 `imu_callback()`도 마지막 메시지와 수신 시각을 저장한다. 센서 구독에는 `qos_profile_sensor_data`를 사용한다. 수신 경과 시간에는 `monotonic()`을 사용하고 TF의 스탬프는 ROS 클록으로 기록한다.
 4. **타이머에서 TF를 발행한다.** `timer_callback()`은 먼저 MAVROS 연결 상태를 확인한다. 만료 전이고 프레임이 일치하는 odom을 우선 사용하며, 사용할 수 있는 odom이 없으면 최신 IMU 자세를 사용한다. `publish_transform()`이 선택한 위치와 자세를 `TransformStamped`로 발행한다. 갱신 주기 `update_hz`, 상태 만료 `state_timeout_sec`, odom·IMU 만료 `pose_timeout_sec`는 [telemetry.yaml](../src/x650_bringup/param/telemetry.yaml)의 `state_interface_node`에 두며 코드에 기본값을 두지 않는다. `pose_timeout_sec`는 같은 파일의 `local_position_hz`, `attitude_hz` 주기보다 길어야 한다.
-5. **마커와 상태 패널을 붙인다.** TF가 맞으면 속도 화살표와 모터 출력 막대를 `MarkerArray`로 발행한다. 연결 상태와 배터리 전압·잔량은 RViz 상태 패널에서 기존 ROS 메시지를 직접 읽어 표시한다. 배터리 잔량은 유효한 `percentage`의 0~1 값을 화면에서 0~100%로 바꾼다.
+5. **속도 마커를 발행한다.** `cmd_callback()`은 `/cmd_vel`의 마지막 메시지와 수신 시각을 저장한다. `publish_velocity_markers()`는 유효한 TF와 최신 명령·odom에 따라 주황색 목표와 초록색 실제 선속도를 `/velocity_markers`의 `MarkerArray`로 발행한다. `velocity_marker()`에서 `base_link` 기준 화살표의 방향과 크기를 만들고 만료, 영속도, 유효하지 않은 속도는 해당 마커를 지운다. `cmd_timeout_sec`와 `velocity_scale`도 [telemetry.yaml](../src/x650_bringup/param/telemetry.yaml)에 둔다.
+6. **모터 마커와 상태 패널을 추가한다.** 모터 출력 막대와 연결 상태·배터리 표시를 추가하는 후속 단계다. 배터리 잔량은 유효한 `percentage`의 0~1 값을 화면에서 0~100%로 바꾼다.
 
 ## 입력과 표시 기준
 
@@ -39,17 +40,17 @@
 | `/mavros/battery` | `sensor_msgs/msg/BatteryState` | 상태 패널에서 전압과 잔량을 읽는다. 값이 없거나 오래됐으면 `데이터 없음`을 표시한다. |
 | `/mavros/esc_telemetry/telemetry` | `mavros_msgs/msg/ESCTelemetry` | ESC가 실제로 보고한 RPM을 표시하는 단계에서 사용한다. |
 
-TF는 최신 odom이 있으면 위치와 자세를 함께 표시한다. odom 없이 최신 IMU 자세가 있으면 원점에서 회전하고 화면에 `자세만 표시`를 나타낸다. 기체 데이터가 끊기면 화면에 `데이터 끊김` 또는 `위치 없음`을 표시하고 이전 실측 마커를 지운다. `/cmd_vel`의 목표 속도와 odom의 실측 속도는 별도 마커로 유지한다.
+TF는 최신 odom이 있으면 위치와 자세를 함께 표시한다. odom 없이 최신 IMU 자세가 있으면 원점에서 회전한다. 기체 데이터가 끊기거나 유효한 자세가 없으면 TF 발행을 중단하고 속도 마커를 지운다. `/cmd_vel`의 목표 속도와 odom의 실측 속도는 별도 마커로 유지한다. 화면에 자세 또는 위치 데이터의 상태를 텍스트로 나타내는 기능은 후속 단계다.
 
 첫 버전의 출력은 TF와 표준 `MarkerArray`로 구성한다. 배터리와 기체 상태도 표준 메시지를 사용한다. 여러 화면이 동일한 가공 상태를 공유하게 되면 그때 공통 상태 메시지를 정의한다.
 
 ## 단계별 확인
 
-노드 본문을 작성하면 패키지를 빌드하고 실행 파일을 확인한다. 기존 MAVROS와 같은 ROS 검색 범위에서 노드를 실행한다.
+노드를 포함한 bringup 패키지를 빌드하고 실행 파일을 확인한다. 기존 MAVROS와 같은 ROS 검색 범위에서 노드를 실행한다. 독립 실행 시 기존 `robot.launch.py`의 `use_interface`를 끈다.
 
 ```bash
 source /opt/ros/humble/setup.bash
-colcon build --symlink-install --packages-select x650_interface
+colcon build --symlink-install --packages-up-to x650_bringup
 source install/setup.bash
 ros2 pkg executables x650_interface
 ROS_LOCALHOST_ONLY=1 ros2 run x650_interface state_interface_node.py --ros-args \
@@ -57,8 +58,8 @@ ROS_LOCALHOST_ONLY=1 ros2 run x650_interface state_interface_node.py --ros-args 
 ```
 
 1. `ros2 topic echo /mavros/state --once`로 MAVROS의 연결 상태를 확인한다.
-2. 새 TF를 확인할 때는 `robot.launch.py`와 새 노드를 사용한다. 같은 `map` → `base_link` TF는 한 노드가 발행한다. `ROS_LOCALHOST_ONLY=1 ros2 run tf2_ros tf2_echo map base_link`로 odom이 있을 때 위치와 자세가 갱신되는지, IMU만 있을 때 회전이 반영되는지 확인한다.
-3. 마커까지 구현한 뒤 RViz2에서 자세, 속도 화살표, 모터 막대를 확인한다. 배터리 표시에는 `/mavros/battery`를 구독한다. `x650_bringup`이 MAVLink `BATTERY_STATUS`를 1 Hz로 요청한다. [실기 실행과 RViz 설정](setup.md)
+2. `robot.launch.py`는 기본적으로 상태 노드를 실행한다. 같은 `map` → `base_link` TF는 한 노드가 발행한다. `ROS_LOCALHOST_ONLY=1 ros2 run tf2_ros tf2_echo map base_link`로 odom이 있을 때 위치와 자세가 갱신되는지, IMU만 있을 때 회전이 반영되는지 확인한다.
+3. `rviz:=true`로 [flight.rviz](../src/x650_bringup/rviz/flight.rviz)를 실행하고 Gazebo에서 위치·자세 및 목표·실제 속도 화살표를 확인한다. 모터 막대와 배터리 표시는 후속 단계다. [시뮬레이션 실행과 RViz 설정](setup.md#시뮬레이션-위치와-속도를-rviz2에서-표시)
 
 ## 속도 제어 인터페이스
 

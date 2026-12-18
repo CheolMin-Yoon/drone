@@ -1,0 +1,7 @@
+/**/sys:
+  ros__parameters:
+    conn_timeout: 30.0
+
+/**/setpoint_velocity:
+  ros__parameters:
+    mav_frame: BODY_NED

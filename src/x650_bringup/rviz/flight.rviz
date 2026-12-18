@@ -1,0 +1,65 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Enabled: true
+      Name: Grid
+      Cell Size: 0.5
+      Plane Cell Count: 30
+      Reference Frame: <Fixed Frame>
+      Offset: {X: 0, Y: 0, Z: -0.283}
+    - Class: rviz_default_plugins/RobotModel
+      Enabled: true
+      Name: X650
+      Description Source: Topic
+      Description Topic:
+        Value: /robot_description
+        Reliability Policy: Reliable
+        Durability Policy: Transient Local
+      Visual Enabled: true
+      Collision Enabled: false
+    - Class: rviz_default_plugins/MarkerArray
+      Enabled: true
+      Name: Velocity arrows
+      Topic:
+        Value: /velocity_markers
+    - Class: rviz_default_plugins/Odometry
+      Enabled: true
+      Name: Flight path
+      Topic:
+        Value: /mavros/local_position/odom
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Depth: 5
+      Keep: 600
+      Position Tolerance: 0.05
+      Angle Tolerance: 3.14
+      Shape:
+        Value: Axes
+        Axes Length: 0.08
+        Axes Radius: 0.01
+      Covariance:
+        Value: false
+  Global Options:
+    Fixed Frame: map
+    Background Color: 82; 86; 92
+    Frame Rate: 30
+  Tools:
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/Interact
+      Hide Inactive Objects: true
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Target Frame: base_link
+      Distance: 2.6
+      Pitch: 0.55
+      Yaw: 0.75
+      Focal Point: {X: 0, Y: 0, Z: 0.2}
+Window Geometry:
+  Width: 1200
+  Height: 800

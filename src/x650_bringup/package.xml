@@ -19,6 +19,7 @@
   <exec_depend>tf2_ros</exec_depend>
   <exec_depend>x650_controller</exec_depend>
   <exec_depend>x650_description</exec_depend>
+  <exec_depend>x650_interface</exec_depend>
   <export>
     <build_type>ament_cmake</build_type>
   </export>

@@ -5,16 +5,17 @@
 | 경로 | 담는 것 |
 | --- | --- |
 | [src/x650_description/](../src/x650_description/) | X650 URDF, 메시, 모델 미리보기용 RViz 설정 |
-| [src/x650_bringup/](../src/x650_bringup/) | 실기, 모델 발행, RViz2 미리보기 launch |
+| [src/x650_bringup/](../src/x650_bringup/) | 실기, 모델 발행, RViz2 실행 설정 |
 | [src/x650_interface/](../src/x650_interface/) | MAVROS 텔레메트리를 TF와 마커로 바꾸는 읽기 전용 상태 노드 |
 | [src/x650_controller/](../src/x650_controller/) | 조이스틱 입력, 속도 목표 검증과 MAVROS 제어 노드 |
 | [src/x650_sitl/](../src/x650_sitl/) | ArduPilot SITL과 실기 launch를 함께 실행하는 시뮬레이션 launch |
-| [docs/](.) | 연결 절차, 토픽 목록, 입력 계약, 저장소 규칙 |
+| [src/x650_gazebo/](../src/x650_gazebo/) | Gazebo 물리 모델, ArduPilot JSON SITL과 실기 launch 실행 |
+| [docs/](.) | 연결 절차, 토픽 목록, 입력 계약, 문제 해결, 저장소 규칙 |
 | `build/`, `install/`, `log/` | 로컬 colcon 산출물 |
 
 ROS 2 패키지는 `src/` 아래에 두고 `package.xml`에 필요한 의존성을 명시한다. colcon 산출물은 [.gitignore](../.gitignore)로 제외한다.
 
-`x650_bringup`은 `x650_description`의 모델과 MAVROS를 조합한다. 실기 launch는 MAVROS와 기체 모델 발행을 조합하며 `use_controller` 인자로 `x650_controller`를 실행한다. 미리보기 launch는 기체 모델 발행과 RViz2를 조합한다. `x650_sitl`은 ArduPilot `ardupilot_sitl`의 SITL과 `x650_bringup`의 실기 launch를 조합하며, 실기 패키지는 `x650_sitl`에 의존하지 않는다. 제어 노드는 실행 시 bringup에서 YAML을 전달받는다.
+`x650_bringup`은 `x650_description`의 모델과 MAVROS를 조합한다. 실기 launch는 MAVROS, 기체 모델 발행, `x650_interface`를 조합하며 `use_controller` 인자로 `x650_controller`를 실행한다. `use_joystick` 인자로 조이스틱 launch를 포함하며, 조이스틱이 다른 PC에 있으면 조이스틱 launch만 따로 실행한다. `rviz` 인자로 위치와 속도를 표시하는 RViz2 설정을 실행한다. 미리보기 launch는 기체 모델 발행과 RViz2를 조합한다. `x650_sitl`은 ArduPilot `ardupilot_sitl`의 SITL과 `x650_bringup`의 실기 launch를 조합한다. `x650_gazebo`는 Gazebo, `ardupilot_gazebo` 플러그인과 ArduPilot JSON SITL을 조합하고 `x650_bringup`을 재사용한다. 상태 및 제어 노드는 실행 시 bringup에서 YAML을 전달받는다.
 
 ## 이름 기준
 
@@ -39,4 +40,4 @@ ROS 2 패키지는 `src/` 아래에 두고 `package.xml`에 필요한 의존성�
 
 ## 문서
 
-README는 프로젝트 소개와 문서 진입점, AGENTS는 파일별 책임, setup은 실행 절차를 맡는다. 토픽 목록은 ROS 그래프에서 확인한 발행 토픽과 타입을, 텔레메트리 계약은 노드가 읽고 쓰는 토픽의 필드와 단위를 설명한다. [skills 문서 규칙](https://github.com/CheolMin-Yoon/skills/blob/main/docs/documents.md) · [skills 코드 문체](https://github.com/CheolMin-Yoon/skills/blob/main/docs/style.md)
+README는 프로젝트 소개와 문서 진입점, AGENTS는 파일별 책임, setup은 실행 절차를 맡는다. 토픽 목록은 ROS 그래프에서 확인한 발행 토픽과 타입을, 텔레메트리 계약은 노드가 읽고 쓰는 토픽의 필드와 단위를 설명한다. 문제 해결은 증상별 원인, 확인 방법과 조치를 확인한 환경·날짜와 함께 기록하며, 다른 문서는 증상을 만나는 위치에서 해당 항목으로 링크한다. [skills 문서 규칙](https://github.com/CheolMin-Yoon/skills/blob/main/docs/documents.md) · [skills 코드 문체](https://github.com/CheolMin-Yoon/skills/blob/main/docs/style.md)

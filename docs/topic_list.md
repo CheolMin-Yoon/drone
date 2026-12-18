@@ -2,7 +2,7 @@
 
 2026-11-27 Jetson의 ROS 2 Humble에서 ArduPilot용 MAVROS를 루트 네임스페이스로 실행해 확인한 발행 토픽 89개다. 지금의 [실기 launch](../src/x650_bringup/launch/robot.launch.py)는 MAVROS를 `mavros` 네임스페이스로 실행하므로, 실제 이름은 아래 이름 앞에 `/mavros`가 붙는다.
 
-ROS 그래프에서 발행자가 발견된 목록이다. 실제 메시지 수신은 Pixhawk가 보내는 MAVLink 메시지와 스트림 설정, 장착된 센서에 따라 달라진다. 현장 확인에서 모니터 입력 세 가지를 구독해 `/state` 메시지를 받았으며, 같은 조회 구간에 `/imu/data`와 `/battery` 메시지는 들어오지 않았다.
+ROS 그래프에서 발행자가 발견된 목록이다. 실제 메시지 수신은 Pixhawk가 보내는 MAVLink 메시지와 스트림 설정, 장착된 센서에 따라 달라진다. 메시지가 들어오지 않는 경우는 [문제 해결](troubleshooting.md#imu와-배터리-토픽이-들어오지-않는다)에 기록한다.
 
 명령 입력 전용 토픽, ROS 공통 관리·TF 토픽, RViz 자체 출력과 MAVROS 내부 `/uas1/mavlink_*` 라우팅 채널은 이 목록의 범위에서 제외했다. 모니터가 사용하는 메시지 필드와 시간 기준은 [텔레메트리 계약](telemetry.md)에 있다.
 

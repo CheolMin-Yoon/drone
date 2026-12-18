@@ -27,15 +27,6 @@
         <cylinder radius="0.024" length="0.05"/>
       </geometry>
     </collision>
-    <visual name="propeller_disk_1">
-      <origin xyz="0.22981 -0.22981 0.11"/>
-      <geometry>
-        <cylinder radius="0.1905" length="0.002"/>
-      </geometry>
-      <material name="propeller_disk">
-        <color rgba="0.72 0.79 0.81 0.28"/>
-      </material>
-    </visual>
     <collision name="arm_2">
       <origin xyz="-0.142405 0.142405 0.065" rpy="0 1.490072091 2.35619449"/>
       <geometry>
@@ -48,15 +39,6 @@
         <cylinder radius="0.024" length="0.05"/>
       </geometry>
     </collision>
-    <visual name="propeller_disk_2">
-      <origin xyz="-0.22981 0.22981 0.11"/>
-      <geometry>
-        <cylinder radius="0.1905" length="0.002"/>
-      </geometry>
-      <material name="propeller_disk">
-        <color rgba="0.72 0.79 0.81 0.28"/>
-      </material>
-    </visual>
     <collision name="arm_3">
       <origin xyz="0.142405 0.142405 0.065" rpy="0 1.490072091 0.7853981634"/>
       <geometry>
@@ -69,15 +51,6 @@
         <cylinder radius="0.024" length="0.05"/>
       </geometry>
     </collision>
-    <visual name="propeller_disk_3">
-      <origin xyz="0.22981 0.22981 0.11"/>
-      <geometry>
-        <cylinder radius="0.1905" length="0.002"/>
-      </geometry>
-      <material name="propeller_disk">
-        <color rgba="0.72 0.79 0.81 0.28"/>
-      </material>
-    </visual>
     <collision name="arm_4">
       <origin xyz="-0.142405 -0.142405 0.065" rpy="0 1.490072091 -2.35619449"/>
       <geometry>
@@ -90,15 +63,6 @@
         <cylinder radius="0.024" length="0.05"/>
       </geometry>
     </collision>
-    <visual name="propeller_disk_4">
-      <origin xyz="-0.22981 -0.22981 0.11"/>
-      <geometry>
-        <cylinder radius="0.1905" length="0.002"/>
-      </geometry>
-      <material name="propeller_disk">
-        <color rgba="0.72 0.79 0.81 0.28"/>
-      </material>
-    </visual>
     <collision name="payload_rail_1">
       <origin xyz="0.005 -0.03 0.016809569" rpy="0 1.570796327 0"/>
       <geometry>
@@ -159,25 +123,61 @@
     <parent link="base_link"/>
     <child link="base_inertia"/>
   </joint>
-  <link name="motor_1"/>
+  <link name="motor_1">
+    <visual name="propeller_disk_1">
+      <geometry>
+        <cylinder radius="0.1905" length="0.002"/>
+      </geometry>
+      <material name="propeller_disk">
+        <color rgba="0.85 0.88 0.90 0.4"/>
+      </material>
+    </visual>
+  </link>
   <joint name="motor_1_joint" type="fixed">
     <parent link="base_link"/>
     <child link="motor_1"/>
     <origin xyz="0.22981 -0.22981 0.11"/>
   </joint>
-  <link name="motor_2"/>
+  <link name="motor_2">
+    <visual name="propeller_disk_2">
+      <geometry>
+        <cylinder radius="0.1905" length="0.002"/>
+      </geometry>
+      <material name="propeller_disk">
+        <color rgba="0.85 0.88 0.90 0.4"/>
+      </material>
+    </visual>
+  </link>
   <joint name="motor_2_joint" type="fixed">
     <parent link="base_link"/>
     <child link="motor_2"/>
     <origin xyz="-0.22981 0.22981 0.11"/>
   </joint>
-  <link name="motor_3"/>
+  <link name="motor_3">
+    <visual name="propeller_disk_3">
+      <geometry>
+        <cylinder radius="0.1905" length="0.002"/>
+      </geometry>
+      <material name="propeller_disk">
+        <color rgba="0.85 0.88 0.90 0.4"/>
+      </material>
+    </visual>
+  </link>
   <joint name="motor_3_joint" type="fixed">
     <parent link="base_link"/>
     <child link="motor_3"/>
     <origin xyz="0.22981 0.22981 0.11"/>
   </joint>
-  <link name="motor_4"/>
+  <link name="motor_4">
+    <visual name="propeller_disk_4">
+      <geometry>
+        <cylinder radius="0.1905" length="0.002"/>
+      </geometry>
+      <material name="propeller_disk">
+        <color rgba="0.85 0.88 0.90 0.4"/>
+      </material>
+    </visual>
+  </link>
   <joint name="motor_4_joint" type="fixed">
     <parent link="base_link"/>
     <child link="motor_4"/>

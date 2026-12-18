@@ -3,6 +3,6 @@ project(x650_gazebo)
 
 find_package(ament_cmake REQUIRED)
 
-install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
+install(DIRECTORY config launch models worlds DESTINATION share/${PROJECT_NAME})
 
 ament_package()

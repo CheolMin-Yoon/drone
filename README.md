@@ -4,10 +4,12 @@ Jetson의 ROS 2 Humble에서 MAVROS로 Pixhawk 6X의 ArduPilot 텔레메트리�
 
 | 문서 | 담는 것 |
 | --- | --- |
-| [설치·실행](docs/setup.md) | 유선 연결, MAVROS, colcon 빌드, RViz2 실행 |
-| [MAVROS 토픽 목록](docs/topic_list.md) | Jetson에서 확인한 발행 토픽과 메시지 타입 |
-| [텔레메트리 계약](docs/telemetry.md) | 노드의 구독·발행 토픽, 단위와 표시 기준 |
+| [실기 연결](docs/hardware.md) | 유선 연결, colcon 빌드, MAVROS 실행, 실기 파라미터 받기 |
+| [시뮬레이션](docs/simulation.md) | ArduPilot SITL과 Gazebo 설치·실행 |
+| [시뮬레이션 모델](docs/simulation_model.md) | Gazebo X650 모델의 질량·추력 수치와 근거, 검증 결과 |
+| [운용](docs/operation.md) | RViz2 표시, 속도 제어, 조이스틱 조종, 모델 미리보기 |
+| [구조](docs/architecture.md) | 패키지 배치, 의존 방향, 노드 설계 |
+| [인터페이스](docs/interfaces.md) | 노드 입출력 토픽과 단위, MAVROS 발행 토픽 목록 |
+| [규칙](docs/conventions.md) | 이름, 패키지 추가, 문서 기준 |
 | [문제 해결](docs/troubleshooting.md) | 증상별 원인, 확인 방법과 조치 |
-| [패키지 설계](docs/package_design.md) | 상태 표시 및 속도 제어 노드 설계와 구현 순서 |
-| [저장소 규칙](docs/rule.md) | 배치, 의존 방향, ROS 2 패키지 책임 |
 | [AGENTS](AGENTS.md) | 작업 진입점과 파일별 책임 |

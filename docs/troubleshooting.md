@@ -1,6 +1,6 @@
 # 문제 해결
 
-증상별 원인, 확인 방법과 조치를 기록한다. 항목마다 확인한 환경과 날짜를 남긴다. 실행 절차는 [셋업](setup.md)에, 토픽과 단위는 [텔레메트리 계약](telemetry.md)에 둔다.
+증상별 원인, 확인 방법과 조치를 기록한다. 항목마다 확인한 환경과 날짜를 남긴다. 실행 절차는 [실기 연결](hardware.md), [시뮬레이션](simulation.md), [운용](operation.md)에, 토픽과 단위는 [인터페이스](interfaces.md)에 둔다.
 
 ## MAVROS가 지오이드 파일을 읽지 못한다
 
@@ -37,7 +37,7 @@ ros2 param get /mavros/sys conn_timeout
 
 - **증상**: `velocity_controller_node`가 실행 중인데 `/mavros/setpoint_velocity/cmd_vel`을 발행하지 않는다.
 - **원인**: 제어 노드는 `/mavros/setpoint_velocity`의 `mav_frame`이 `BODY_NED`일 때만 속도 목표를 전달한다. MAVROS 기본 설정 `apm_config.yaml`의 값은 `LOCAL_NED`이고, `ros2 param set`으로 바꾼 값은 MAVROS 재시작 후 기본값으로 돌아간다.
-- **조치**: 실기 launch는 [MAVROS 덮어쓰기 설정](../src/x650_bringup/param/mavros.yaml)으로 `BODY_NED`를 지정한다. MAVROS를 실기 launch 밖에서 실행했다면 값을 확인하고 직접 설정한다. 연결, armed, `GUIDED` 모드와 최신 odom 조건도 확인한다. [속도 제어 노드 실행](setup.md#속도-제어-노드-실행)
+- **조치**: 실기 launch는 [MAVROS 덮어쓰기 설정](../src/x650_bringup/param/mavros.yaml)으로 `BODY_NED`를 지정한다. MAVROS를 실기 launch 밖에서 실행했다면 값을 확인하고 직접 설정한다. 연결, armed, `GUIDED` 모드와 최신 odom 조건도 확인한다. [속도 제어](operation.md#속도-제어)
 
 ```bash
 ros2 param get /mavros/setpoint_velocity mav_frame
@@ -54,6 +54,15 @@ ros2 param set /mavros/setpoint_velocity mav_frame BODY_NED
 - **조치**: 무장이 확인되면 바로 이륙을 요청한다. 한 프로세스에서 두 서비스를 이어 호출하면 무장 1초 뒤 이륙해 3 m에 도달했다.
 
 2026-12-18 ArduCopter 4.7.3 SITL, MAVROS 2.17.0에서 확인했다.
+
+## Gazebo에서 무장이 거부되고 기체가 지면에서 떨며 미끄러진다
+
+- **증상**: Gazebo 물리 간격을 1 ms보다 크게 하면 `PreArm: Gyro 0 rate 400Hz < loop rate*1.8 720Hz`로 무장이 거부되고, 착륙 상태의 기체가 지면에서 떨며 한 방향으로 미끄러지고 기울어진다.
+- **원인**: Gazebo IMU는 물리 간격마다 갱신되므로 2.5 ms에서는 400 Hz가 된다. ArduCopter는 자이로 갱신이 제어 주기(`SCHED_LOOP_RATE` 400 Hz)의 1.8배 이상이어야 무장을 허용한다. 물리 간격이 크면 지면 접촉 계산도 불안정해진다.
+- **확인**: 1 ms에서 착륙 상태 30초 동안 odom 위치 변화가 없고 roll·pitch가 0°다.
+- **조치**: 물리 간격은 world의 1 ms를 유지한다. Jetson에서 실시간보다 느리면 Gazebo 화면이나 카메라 센서를 줄인다. ArduPilot은 Gazebo와 lock-step으로 동작하므로 느려도 비행 거동은 유지된다.
+
+2026-12-18 Gazebo Harmonic 8.16, ArduCopter 4.7.3 JSON SITL, Jetson Orin에서 확인했다.
 
 ## RViz2에서 프로펠러 원판이 검게 보인다
 

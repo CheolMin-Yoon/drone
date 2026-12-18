@@ -115,8 +115,8 @@
   <link name="base_inertia">
     <inertial>
       <origin xyz="0 0 0.0359"/>
-      <mass value="2"/>
-      <inertia ixx="0.05690848888" ixy="0" ixz="0" iyy="0.05690848888" iyz="0" izz="0.1065002178"/>
+      <mass value="3"/>
+      <inertia ixx="0.08536273" ixy="0" ixz="0" iyy="0.08536273" iyz="0" izz="0.15975033"/>
     </inertial>
   </link>
   <joint name="base_inertia_joint" type="fixed">

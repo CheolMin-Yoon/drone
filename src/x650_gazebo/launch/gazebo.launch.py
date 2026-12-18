@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 from shutil import which
 
+from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, EmitEvent, ExecuteProcess
 from launch.actions import IncludeLaunchDescription, OpaqueFunction
@@ -9,6 +10,24 @@ from launch.events import Shutdown
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.substitutions import FindPackageShare
+
+
+# 실기 파라미터 중 비행 거동만 SITL에 적용한다. 출력 방식, 통신, 센서 보정, 페일세이프는 제외한다.
+FLIGHT_PARAM_PREFIXES = (
+    'ANGLE_MAX', 'ATC_', 'DISARM_DELAY', 'FRAME_', 'GUID_', 'INS_ACCEL_FILTER',
+    'INS_GYRO_FILTER', 'LAND_', 'LOIT_', 'MOT_', 'PILOT_', 'PSC_', 'RTL_', 'TKOFF_', 'WPNAV_',
+)
+EXCLUDED_PARAMS = ('MOT_PWM_MAX', 'MOT_PWM_MIN', 'MOT_PWM_TYPE')
+
+
+def write_flight_params(source: Path, target: Path) -> int:
+    lines = []
+    for line in source.read_text(encoding='utf-8').splitlines():
+        name = line.replace(',', ' ').split(maxsplit=1)[0] if line.strip() else ''
+        if name.startswith(FLIGHT_PARAM_PREFIXES) and name not in EXCLUDED_PARAMS:
+            lines.append(line)
+    target.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+    return len(lines)
 
 
 def launch_simulation(context):
@@ -31,11 +50,17 @@ def launch_simulation(context):
 
     binary = ardupilot_dir / 'build' / 'sitl' / 'bin' / 'arducopter'
     default_params = ardupilot_dir / 'Tools' / 'autotest' / 'default_params'
+    gazebo_share = Path(get_package_share_directory('x650_gazebo'))
+    description_share = Path(get_package_share_directory('x650_description'))
     copter_params = default_params / 'copter.parm'
-    iris_params = default_params / 'gazebo-iris.parm'
+    x650_params = gazebo_share / 'config' / 'gazebo-x650.parm'
+    vehicle_params = Path(
+        LaunchConfiguration('vehicle_params').perform(context),
+    ).expanduser().resolve()
     plugin_dir = gazebo_dir / 'build'
     required_files = (
-        binary, copter_params, iris_params, world, plugin_dir / 'libArduPilotPlugin.so',
+        binary, copter_params, x650_params, vehicle_params, world,
+        plugin_dir / 'libArduPilotPlugin.so',
     )
     for path in required_files:
         if not path.is_file():
@@ -44,11 +69,16 @@ def launch_simulation(context):
         raise RuntimeError(f'ArduCopter SITL is not executable: {binary}')
 
     sitl_workdir.mkdir(parents=True, exist_ok=True)
+    flight_params = sitl_workdir / 'x650_flight.parm'
+    if write_flight_params(vehicle_params, flight_params) == 0:
+        raise RuntimeError(f'No flight parameters found in {vehicle_params}')
     gazebo_env = {
         'GZ_SIM_SYSTEM_PLUGIN_PATH': os.pathsep.join((
             str(plugin_dir), os.environ.get('GZ_SIM_SYSTEM_PLUGIN_PATH', ''),
         )).rstrip(os.pathsep),
+        # x650 모델, X650 메시(model://x650_description), ardupilot_gazebo 활주로 순으로 찾는다.
         'GZ_SIM_RESOURCE_PATH': os.pathsep.join((
+            str(gazebo_share / 'models'), str(description_share.parent),
             str(gazebo_dir / 'models'), str(gazebo_dir / 'worlds'),
             os.environ.get('GZ_SIM_RESOURCE_PATH', ''),
         )).rstrip(os.pathsep),
@@ -65,7 +95,9 @@ def launch_simulation(context):
             str(binary), '--model', 'JSON', '-I0', '--speedup', '1',
             '--home', LaunchConfiguration('home'),
             '--serial0', f'udpclient:127.0.0.1:{port}',
-            '--defaults', ','.join((str(copter_params), str(iris_params))),
+            '--defaults', ','.join((
+                str(copter_params), str(x650_params), str(flight_params),
+            )),
         ],
         cwd=str(sitl_workdir),
         output='screen',
@@ -104,7 +136,7 @@ def generate_launch_description() -> LaunchDescription:
         DeclareLaunchArgument(
             'world',
             default_value=PathJoinSubstitution([
-                LaunchConfiguration('gazebo_dir'), 'worlds', 'iris_runway.sdf',
+                FindPackageShare('x650_gazebo'), 'worlds', 'x650_runway.sdf',
             ]),
             description='Gazebo SDF world path',
         ),
@@ -114,6 +146,13 @@ def generate_launch_description() -> LaunchDescription:
                 LaunchConfiguration('ardupilot_dir'), 'sitl_x650_gazebo',
             ]),
             description='Separate working directory for Gazebo SITL parameters and logs',
+        ),
+        DeclareLaunchArgument(
+            'vehicle_params',
+            default_value=PathJoinSubstitution([
+                FindPackageShare('x650_bringup'), 'param', 'x650_pixhawk.param',
+            ]),
+            description='Pixhawk parameter dump; only flight tuning entries reach SITL',
         ),
         DeclareLaunchArgument(
             'home', default_value='-35.363262,149.165237,584,0',

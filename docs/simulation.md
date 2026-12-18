@@ -39,13 +39,7 @@ ros2 launch x650_bringup robot.launch.py fcu_url:=udp://127.0.0.1:14555@ \
   use_controller:=true use_joystick:=true rviz:=true
 ```
 
-[SITL launch](../src/x650_sitl/launch/sitl.launch.py)는 ArduPilot ROS 2 패키지 `ardupilot_sitl`이 있는 개발 PC에서 같은 구성을 한 번에 실행한다. 이 Jetson에는 `ardupilot_sitl`이 없어 검증하지 않았다. [ArduPilot ROS 2 설치](https://ardupilot.org/dev/docs/ros2.html)
-
-```bash
-ros2 launch x650_sitl sitl.launch.py rviz:=true
-```
-
-`x650_sitl`은 쿼드 X 물리 모델 `x`와 `copter.parm`, `copter-X.parm`으로 SITL을 실행하고 `robot.launch.py`를 `fcu_url:=tcp://127.0.0.1:5760`으로 포함한다. SITL 인스턴스 번호를 바꾸면 포트가 인스턴스마다 10씩 늘어나므로 `fcu_url`도 함께 바꾼다.
+SITL 인스턴스 번호(`-I`)를 바꾸면 포트가 인스턴스마다 10씩 늘어나므로 `--serial0`과 `fcu_url`도 함께 바꾼다.
 
 ## Gazebo
 

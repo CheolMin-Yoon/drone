@@ -9,7 +9,6 @@
 | 이 저장소 | 기준 | 원본 |
 | --- | --- | --- |
 | `x650_description`, `x650_bringup`, `x650_interface`, `x650_controller` | 기체 이름 접두어와 역할 접미어 | [TurtleBot3](https://github.com/ROBOTIS-GIT/turtlebot3/tree/humble), [REP-144](https://ros.org/reps/rep-0144.html) |
-| `x650_sitl`, `sitl.launch.py` | ArduPilot SITL 실행 패키지와 launch | [ardupilot_sitl](https://github.com/ArduPilot/ardupilot/tree/master/Tools/ros2/ardupilot_sitl) |
 | `x650_gazebo`, `gazebo.launch.py`, `gazebo-x650.parm` | 물리 엔진 이름 패키지와 Gazebo용 SITL 파라미터 | [turtlebot3_gazebo](https://github.com/ROBOTIS-GIT/turtlebot3_simulations/tree/humble/turtlebot3_gazebo), ArduPilot `gazebo-iris.parm` |
 | `robot.launch.py`, `x650_state_publisher.launch.py` | 실기 launch와 모델 발행 launch | [turtlebot3_bringup/launch](https://github.com/ROBOTIS-GIT/turtlebot3/tree/humble/turtlebot3_bringup/launch) |
 | `display.launch.py` | URDF 미리보기 launch | [urdf_tutorial](https://github.com/ros/urdf_tutorial/tree/ros2/launch) |
@@ -22,7 +21,7 @@
 
 ## 패키지 추가 기준
 
-실기 실행에 공유할 YAML 설정이 생기면 TurtleBot3 bringup처럼 `x650_bringup/param/`에 둔다. `x650_example`은 독립 실행 예제가 생겼을 때 패키지로 구성한다. Gazebo, MuJoCo처럼 물리 엔진별 모델과 브리지가 필요하면 `x650_sitl`에 넣지 않고 `x650_gazebo`, `x650_mujoco`처럼 엔진 이름으로 패키지를 만든다.
+실기 실행에 공유할 YAML 설정이 생기면 TurtleBot3 bringup처럼 `x650_bringup/param/`에 둔다. `x650_example`은 독립 실행 예제가 생겼을 때 패키지로 구성한다. 시뮬레이터는 `x650_gazebo`, `x650_mujoco`처럼 물리 엔진 이름으로 패키지를 만든다. Gazebo 없는 SITL 단독 실행은 패키지를 두지 않고 [시뮬레이션](simulation.md#sitl-단독)의 직접 실행 절차를 쓴다.
 
 ## 문서
 

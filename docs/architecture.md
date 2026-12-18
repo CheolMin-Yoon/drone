@@ -10,7 +10,6 @@
 | [src/x650_bringup/](../src/x650_bringup/) | 실기 launch, MAVROS·텔레메트리·제어·조이스틱 설정, 실기 Pixhawk 파라미터, RViz2 비행 화면 |
 | [src/x650_interface/](../src/x650_interface/) | MAVROS 텔레메트리를 TF와 마커로 바꾸는 읽기 전용 상태 노드 |
 | [src/x650_controller/](../src/x650_controller/) | 조이스틱 입력, 속도 목표 검증과 MAVROS 제어 노드 |
-| [src/x650_sitl/](../src/x650_sitl/) | ArduPilot `ardupilot_sitl`과 실기 launch를 함께 실행하는 launch |
 | [src/x650_gazebo/](../src/x650_gazebo/) | Gazebo X650 모델·world, SITL 파라미터, Gazebo와 JSON SITL 실행 launch |
 | [docs/](.) | 실기 연결, 시뮬레이션, 운용, 구조, 인터페이스, 규칙, 문제 해결 |
 | `build/`, `install/`, `log/` | 로컬 colcon 산출물 |
@@ -20,8 +19,7 @@ ROS 2 패키지는 `src/` 아래에 두고 `package.xml`에 필요한 의존성�
 ## 의존 방향
 
 ```
-x650_sitl ──┐
-x650_gazebo ┴→ x650_bringup → x650_description, x650_interface, x650_controller, mavros, joy
+x650_gazebo → x650_bringup → x650_description, x650_interface, x650_controller, mavros, joy
 ```
 
 - `x650_bringup`의 [robot.launch.py](../src/x650_bringup/launch/robot.launch.py)가 실기 진입점이다. MAVROS, 기체 모델 발행, `x650_interface`를 실행하고, 인자로 나머지를 켠다.
@@ -29,7 +27,7 @@ x650_gazebo ┴→ x650_bringup → x650_description, x650_interface, x650_contr
   - `use_joystick`: 조이스틱 launch. 조이스틱이 다른 PC에 있으면 그 PC에서 조이스틱 launch만 실행한다.
   - `rviz`: 위치와 속도를 표시하는 RViz2
 - 미리보기 launch는 기체 모델 발행과 RViz2만 조합한다.
-- `x650_sitl`과 `x650_gazebo`는 SITL을 띄우고 `robot.launch.py`에 SITL 주소를 넘긴다. 실기 패키지는 시뮬레이션 패키지에 의존하지 않는다.
+- `x650_gazebo`는 SITL과 Gazebo를 띄우고 `robot.launch.py`에 SITL 주소를 넘긴다. 실기 패키지는 시뮬레이션 패키지에 의존하지 않는다.
 - `x650_gazebo`는 `x650_description`의 메시와 `x650_bringup`의 실기 파라미터를 읽는다.
 - 상태 및 제어 노드는 코드에 기본값을 두지 않고 실행 시 bringup의 YAML을 받는다.
 

@@ -1,6 +1,6 @@
 # X650 Pixhawk 6X ROS 2 워크스페이스
 
-Jetson의 ROS 2 Humble에서 MAVROS로 Pixhawk 6X의 ArduPilot 텔레메트리를 읽고, RViz2에서 Holybro X650 프레임 모델을 확인한다. `x650_description`은 기체 모델을, `x650_bringup`은 실행 진입점을, `x650_interface`는 MAVROS 상태를 RViz2용 TF와 마커로 바꾸는 노드를 담는다. `x650_controller`는 MAVROS를 통한 속도 목표 제어 패키지다. `x650_sitl`은 실기 대신 ArduPilot SITL에 같은 launch를 연결하고 `x650_gazebo`는 Gazebo 물리 모델과 ArduPilot JSON SITL을 연결한다. 패키지 구성은 ROBOTIS TurtleBot3를 따른다.
+Jetson의 ROS 2 Humble에서 MAVROS로 Pixhawk 6X의 ArduPilot 텔레메트리를 읽고, RViz2에서 Holybro X650 프레임 모델을 확인한다. `x650_description`은 기체 모델을, `x650_bringup`은 실행 진입점을, `x650_interface`는 MAVROS 상태를 RViz2용 TF와 마커로 바꾸는 노드를 담는다. `x650_controller`는 MAVROS를 통한 속도 목표 제어 패키지다. `x650_gazebo`는 Gazebo 물리 모델과 ArduPilot JSON SITL을 실기와 같은 launch에 연결한다. 패키지 구성은 ROBOTIS TurtleBot3를 따른다.
 
 | 문서 | 담는 것 |
 | --- | --- |

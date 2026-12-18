@@ -19,7 +19,6 @@ Pixhawk 6X를 Jetson의 MAVROS로 연결해 기체 상태를 RViz2에 표시하�
 | RViz2 모델 미리보기 | [display.launch.py](src/x650_bringup/launch/display.launch.py) |
 | RViz2 위치·속도 표시 | [flight.rviz](src/x650_bringup/rviz/flight.rviz) |
 | MAVROS 상태 → `map` → `base_link` TF와 속도 마커 | [state_interface_node.py](src/x650_interface/scripts/state_interface_node.py) |
-| ArduPilot SITL과 실기 launch 실행 | [sitl.launch.py](src/x650_sitl/launch/sitl.launch.py) |
 | Gazebo와 ArduPilot JSON SITL 실행 | [gazebo.launch.py](src/x650_gazebo/launch/gazebo.launch.py) |
 | Gazebo X650 모델과 활주로 world | [model.sdf](src/x650_gazebo/models/x650/model.sdf), [x650_runway.sdf](src/x650_gazebo/worlds/x650_runway.sdf) |
 | 속도 목표 → MAVROS 제어 | [velocity_controller_node.py](src/x650_controller/scripts/velocity_controller_node.py) |

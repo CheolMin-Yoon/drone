@@ -1,0 +1,12 @@
+telemetry_rates:
+  ros__parameters:
+    attitude_hz: 10.0
+    local_position_hz: 10.0
+    servo_output_hz: 5.0
+    battery_status_hz: 1.0
+
+state_interface_node:
+  ros__parameters:
+    update_hz: 10.0
+    state_timeout_sec: 2.5
+    pose_timeout_sec: 1.0

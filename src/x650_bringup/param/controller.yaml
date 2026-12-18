@@ -1,0 +1,10 @@
+# Initial SITL settings. Adjust the limits for the airframe after verification.
+velocity_controller_node:
+  ros__parameters:
+    update_hz: 10.0
+    cmd_timeout_sec: 0.5
+    state_timeout_sec: 2.5
+    odom_timeout_sec: 1.0
+    max_horizontal_speed: 0.5
+    max_vertical_speed: 0.3
+    max_yaw_rate: 0.5

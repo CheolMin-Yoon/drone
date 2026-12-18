@@ -7,11 +7,12 @@ from launch.conditions import IfCondition, LaunchConfigurationNotEquals
 from launch.launch_description_sources import FrontendLaunchDescriptionSource
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
-from launch_ros.actions import SetParameter
+from launch_ros.actions import Node, SetParameter
 from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description() -> LaunchDescription:
+    bringup_share = Path(get_package_share_directory('x650_bringup'))
     mavros_launch = Path(get_package_share_directory('mavros')) / 'launch' / 'apm.launch'
     state_publisher = Path(__file__).with_name('x650_state_publisher.launch.py')
 
@@ -26,6 +27,16 @@ def generate_launch_description() -> LaunchDescription:
             description='MAVROS link to the ground station',
         ),
         DeclareLaunchArgument('use_mavros', default_value='true'),
+        DeclareLaunchArgument(
+            'use_controller',
+            default_value='false',
+            description='Run the X650 velocity controller',
+        ),
+        DeclareLaunchArgument(
+            'request_telemetry',
+            default_value=LaunchConfiguration('use_mavros'),
+            description='Request Pixhawk telemetry intervals through MAVROS',
+        ),
         DeclareLaunchArgument(
             'mavros_system_id',
             default_value='',
@@ -47,4 +58,18 @@ def generate_launch_description() -> LaunchDescription:
                 }.items(),
             ),
         ]),
+        Node(
+            package='x650_bringup',
+            executable='telemetry_rates.py',
+            parameters=[str(bringup_share / 'param' / 'telemetry.yaml')],
+            condition=IfCondition(LaunchConfiguration('request_telemetry')),
+            output='screen',
+        ),
+        Node(
+            package='x650_controller',
+            executable='velocity_controller_node.py',
+            parameters=[str(bringup_share / 'param' / 'controller.yaml')],
+            condition=IfCondition(LaunchConfiguration('use_controller')),
+            output='screen',
+        ),
     ])

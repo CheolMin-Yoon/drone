@@ -16,8 +16,6 @@ ros2 pkg prefix mavros
 ros2 pkg prefix rviz2
 ```
 
-Sprayer 모델을 표시하려면 `ros-humble-joint-state-publisher`가 필요하다.
-
 워크스페이스를 빌드한다.
 
 ```bash
@@ -45,12 +43,14 @@ ping -c 3 192.168.144.14
 
 ## MAVROS 확인 및 실행
 
-실기 launch는 기체 모델을 발행하고 MAVROS의 ArduPilot launch를 `mavros` 네임스페이스로 실행한다. 직접 실행할 경우 지오이드 환경을 설정한 터미널을 사용한다. MAVROS가 이미 실행 중이면 `use_mavros:=false`를 붙여 모델 발행만 시작한다. 이때 외부 MAVROS도 `namespace:=mavros`로 실행해야 노드가 토픽을 찾는다.
+실기 launch는 기체 모델을 발행하고 MAVROS의 ArduPilot launch를 `mavros` 네임스페이스로 실행한다. 지오이드 환경을 설정한 터미널에서 실행한다. MAVROS가 이미 실행 중이면 `use_mavros:=false`를 붙여 모델 발행만 시작한다. 외부 MAVROS에도 주기 요청이 필요하면 `request_telemetry:=true`를 함께 지정한다. 외부 MAVROS는 `namespace:=mavros`로 실행한다.
 
 ```bash
 ros2 launch x650_bringup robot.launch.py \
   fcu_url:=udp://192.168.144.15:14555@192.168.144.14:14550
 ```
+
+기본 실행에서는 `telemetry_rates`가 Pixhawk 연결을 확인한 뒤 MAVROS를 통해 `ATTITUDE`와 `LOCAL_POSITION_NED`는 10 Hz, `SERVO_OUTPUT_RAW`는 5 Hz, `BATTERY_STATUS`는 1 Hz로 요청한다. 재연결하면 같은 요청을 다시 보낸다. 실제 ROS 토픽 주기는 Pixhawk가 데이터를 발행할 수 있는 상태에서 확인한다. [주기 설정](../src/x650_bringup/param/telemetry.yaml)
 
 다른 터미널에서 ROS 환경을 불러오고 상태를 확인한다. MAVROS 토픽은 `/mavros` 아래에 있고 상태 토픽은 `/mavros/state`다. `connected: true`는 MAVROS가 FCU 하트비트를 수신했음을 나타낸다. 센서 데이터는 토픽별로 확인한다.
 
@@ -61,6 +61,50 @@ ros2 topic echo /mavros/state --once
 ros2 topic hz /mavros/imu/data
 ```
 
+## SITL 실행
+
+실기 대신 ArduPilot SITL에 MAVROS를 연결한다. SITL은 Jetson이 아닌 개발 PC에서 실행하며, ArduPilot 저장소의 `ardupilot_sitl`을 같은 워크스페이스나 하위 워크스페이스에 빌드해야 한다. [ArduPilot ROS 2 설치](https://ardupilot.org/dev/docs/ros2.html)
+
+```bash
+cd ~/drone
+colcon build --symlink-install --packages-up-to x650_sitl
+source install/setup.bash
+ros2 launch x650_sitl sitl.launch.py
+```
+
+[SITL launch](../src/x650_sitl/launch/sitl.launch.py)는 `ardupilot_sitl`의 SITL을 쿼드 X 물리 모델 `x`로 실행하고, ArduPilot 기본값 `copter.parm`에 X형 프레임 설정 `copter-X.parm`을 더한다. 이어서 `robot.launch.py`를 `fcu_url:=tcp://127.0.0.1:5760`으로 포함한다. SITL 인스턴스 번호를 바꾸면 포트가 인스턴스마다 10씩 늘어나므로 `fcu_url`도 함께 바꾼다. `speedup`, `wipe`, `home` 같은 SITL 인자와 `use_controller` 같은 실기 launch 인자는 같은 명령에 그대로 붙인다.
+
+## 속도 제어 노드 실행
+
+`velocity_controller_node.py` 작성 후 워크스페이스를 빌드한다. `use_controller`의 기본값은 `false`다. [제어 설정](../src/x650_bringup/param/controller.yaml)은 초기 SITL 검증용이다.
+
+SITL에 연결한 MAVROS가 실행 중일 때 `base_link` 기준 속도 명령을 사용하도록 설정한다.
+
+```bash
+ros2 param set /mavros/setpoint_velocity mav_frame BODY_NED
+ros2 param get /mavros/setpoint_velocity mav_frame
+```
+
+기존 MAVROS와 모델 발행 launch를 유지하면서 제어 노드를 독립 실행한다.
+
+```bash
+ros2 run x650_controller velocity_controller_node.py --ros-args \
+  --params-file "$(ros2 pkg prefix x650_bringup)/share/x650_bringup/param/controller.yaml"
+```
+
+`robot.launch.py`에서 `use_controller:=true`를 지정해 함께 실행할 수도 있다. MAVROS가 재시작하면 `mav_frame` 설정을 다시 확인한다. 제어 노드를 실행한 상태에서 SITL의 연결 상태, 비행 모드, 속도 제한, 명령 만료를 확인한다.
+
+## 조이스틱 조종
+
+[joystick_node.py](../src/x650_controller/scripts/joystick_node.py) 작성 후 워크스페이스를 빌드한다. 조이스틱이 연결된 PC에서 실행한다.
+
+```bash
+ros2 run joy joy_enumerate_devices
+ros2 launch x650_bringup teleop.launch.py
+```
+
+[joy.yaml](../src/x650_bringup/param/joy.yaml)의 DualSense 매핑을 `/joy`에서 확인한다. L1을 놓았다가 누른 상태에서 스틱 입력에 따라 `/cmd_vel`이 발행되는지 확인한다. SITL 속도 제어 노드와 연결할 때는 같은 ROS 검색 범위에서 조이스틱과 제어 노드를 실행한다. `/cmd_vel`을 사용하는 조종 또는 자율비행 입력은 한 번에 하나를 실행한다.
+
 ## X650 모델을 RViz2에서 표시
 
 ```bash
@@ -70,54 +114,4 @@ source install/setup.bash
 ros2 launch x650_bringup display.launch.py
 ```
 
-[표시 launch](../src/x650_bringup/launch/display.launch.py)는 `robot_state_publisher`와 RViz2를 실행한다. 기본 모델은 Holybro CAD 기반 X650 프레임이다. 분사기가 장착된 모델은 `ros2 launch x650_bringup display.launch.py model:=sprayer`로 띄운다. RViz2의 고정 프레임은 `base_link`다.
-
-## 듀얼센스 입력과 실기 텔레메트리 보기
-
-듀얼센스를 Jetson USB에 연결하고 유선 `Pixhawk` 프로필을 활성화한다. 위 ROS 환경과 지오이드 경로를 설정한 터미널에서 실행한다.
-
-```bash
-ros2 run joy joy_enumerate_devices
-ros2 launch x650_bringup teleop.launch.py
-```
-
-기본 실행은 미리보기다. RViz2에서 주황색 화살표는 기체 기준 속도 목표, 녹색 화살표는 Pixhawk가 추정한 이동 속도를 나타낸다. 기체 위치 추정이 들어오면 모델이 그 위치를 따라간다. 자세만 들어오는 경우 모델을 고정 원점에서 회전시킨다. 격자는 X650의 착륙 스키드 높이에 맞춘다.
-
-RViz2의 `DualSense Guide`에서 사진과 버튼별 기능을 확인할 수 있다. 창 제목을 두 번 클릭하면 분리해 확대할 수 있다. 가이드는 원본 사진을 축소하고 버튼 기능을 덧붙였다. [가이드 이미지](../src/x650_teleop/rviz/dualsense_guide.png) · [사진 Chris Woodrich](https://commons.wikimedia.org/wiki/File:Playstation_5_DualSense_controller_in_Midnight_Black,_2026-02-07_(front).jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-
-수동 모드에서는 보라색 화살표가 피치·롤·스로틀 입력을 보여 준다. 가드가 전송을 막는 동안에도 입력은 표시된다. 모터 위치의 막대는 Pixhawk 출력 명령 범위 `1000~2000`을 `0~100%`로 표시한다. `1000`은 회색이며, ESC 회전수는 별도의 RPM 피드백이 필요하다.
-
-모터 출력 및 조종기 상태는 ROS 토픽으로 조회한다.
-
-```bash
-ros2 topic echo /mavros/rc/out
-ros2 topic echo /velocity_status
-```
-
-| 듀얼센스 입력 | 속도 목표 (`GUIDED`) | 수동 입력 (`STABILIZE`) |
-| --- | --- | --- |
-| 오른쪽 스틱 | 기체 기준 전후·좌우 속도 | 피치·롤 |
-| 왼쪽 스틱 상하 | 상승·하강 속도 | 중립에서 최저 스로틀, 위로 밀면 증가 |
-| 왼쪽 스틱 좌우 | 기수 회전 속도 | 요 |
-| 방향키 ↑ / ↓ | 이동과 상승·하강 감도 조절 | 피치·롤 감도 조절 |
-| 방향키 ← / → | 기수 회전 감도 낮춤 / 높임 | 요 감도 낮춤 / 높임 |
-| △ / □ | 정밀 모드 전환 / 기본 감도로 초기화 | 같은 기능 |
-| × (누르는 동안) | 이동·회전 감도를 한 단계 높임 | 피치·롤과 요 감도를 한 단계 높임 |
-| L1 | 누르는 동안 전송 허용 | — |
-| ○ | 전송 취소 | 조종축 오버라이드 해제 |
-
-감도는 25%, 50%, 75%, 100%의 네 단계이며 기본값은 50%다. 정밀 모드는 적용 중인 감도를 절반으로 낮춘다. `GUIDED`의 100% 한계는 수평 합성 1 m/s, 수직 0.4 m/s, 기수 회전 0.8 rad/s다. 수동 모드의 스로틀은 감도 버튼과 독립적이다.
-
-`send_velocity:=true`로 실행하면 이미 무장된 `GUIDED` 기체에 속도 목표를 전달한다. 최신 로컬 위치와 조이스틱 입력이 필요하며, 이 조건을 충족한 뒤 L1을 놓았다가 눌러야 한다. 전송 중 L1을 놓거나 입력이 끊기면 연결된 `GUIDED` 기체에 영속도 목표를 보내고 전송을 중지한다. 모드 변경, 무장, 이륙은 조종자 작업이다.
-
-실기로 수동 입력을 보내려면 `send_manual:=true`를 지정한다. `model:=sprayer`는 표시 모델 선택 옵션이다.
-
-```bash
-ros2 launch x650_bringup teleop.launch.py send_manual:=true model:=sprayer
-```
-
-사용자가 Pixhawk를 `STABILIZE`에서 무장한 뒤 두 스틱을 한 번 중앙에 두면 Mode 2 조종축을 전달한다. ○를 누르거나 `/joy` 메시지가 0.3초 동안 오지 않으면 조종축 오버라이드를 해제한다. 재개하려면 ○를 놓고 두 스틱을 다시 중앙에 둔다. 이후 동작은 기체의 RC 수신기와 ArduPilot 페일세이프 설정을 따른다. 두 전송 옵션은 한 번에 하나를 선택한다.
-
-수동 입력에는 Pixhawk의 `MAV_GCS_SYSID`와 일치하는 MAVROS 송신 ID가 필요하다. 이 기체에서 읽은 값은 255이며, 수동 실행의 기본값으로 사용한다. 별도 설정의 기체는 `mavros_system_id:=<ID>`로 지정할 수 있다. 외부 MAVROS를 재사용할 때는 해당 MAVROS에 송신 ID를 설정한다. [ArduPilot RC 입력](https://ardupilot.org/dev/docs/mavlink-rcinput.html)
-
-여러 게임패드가 있으면 검색 결과에 표시된 장치 번호를 `device_id:=0` 대신 전달한다. MAVROS를 별도로 실행 중이면 `use_mavros:=false`를 사용한다. 조이스틱 드라이버 `joy` 노드를 따로 실행 중이면 `use_joy:=false`를 사용한다. 기본 드라이버의 입력 갱신 설정은 [joy.yaml](../src/x650_bringup/param/joy.yaml)에 있다. RViz 없이 ROS 토픽만 확인할 때는 `rviz:=false`를 사용한다.
+[표시 launch](../src/x650_bringup/launch/display.launch.py)는 `robot_state_publisher`와 RViz2를 실행한다. 모델은 Holybro CAD 기반 X650 프레임이며, RViz2의 고정 프레임은 `base_link`다.

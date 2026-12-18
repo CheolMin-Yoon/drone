@@ -1,5 +1,18 @@
 game_controller_node:
   ros__parameters:
-    # 발행 간격을 짧게 유지해 SDL 이벤트가 몰릴 때 입력 공백을 줄인다.
-    autorepeat_rate: 100.0
-    coalesce_interval_ms: 0
+    deadzone: 0.05
+    autorepeat_rate: 20.0
+    sticky_buttons: false
+    coalesce_interval_ms: 1
+
+joystick_node:
+  ros__parameters:
+    axis_x: 3
+    axis_y: 2
+    axis_z: 1
+    axis_yaw: 0
+    enable_button: 9
+    horizontal_scale: 0.5
+    vertical_scale: 0.3
+    yaw_scale: 0.5
+    joy_timeout_sec: 0.3
